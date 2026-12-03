@@ -16,6 +16,7 @@ final class Auth extends BaseController
         if ((new AuthService())->current()) {
             return redirect('/dashboard');
         }
+
         return $this->render('auth/login');
     }
 
@@ -30,12 +31,14 @@ final class Auth extends BaseController
         } catch (ValidationException $exception) {
             $errors = $exception->errors();
         }
+
         return $this->render('auth/login', ['errors' => $errors, 'email' => mb_substr($this->scalarPost('email'), 0, 190)], 422);
     }
 
     public function logout(): Response
     {
         Session::destroy();
+
         return redirect('/login');
     }
 
@@ -52,6 +55,7 @@ final class Auth extends BaseController
             return $this->render('auth/account', ['errors' => $exception->errors()], 422);
         }
         $this->flash('Password diperbarui. Silakan masuk kembali.');
+        
         return redirect('/login');
     }
 }

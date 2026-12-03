@@ -1,11 +1,9 @@
 #!/usr/bin/env php
 <?php
 
-use think\App;
-
 // 命令行入口文件
 // 加载基础文件
-require __DIR__ . '/vendor/autoload.php';
+$app = require __DIR__ . '/bootstrap.php';
 
 // 应用初始化
-(new App())->console->run();
+$app->console->run();

@@ -7,8 +7,11 @@ use RuntimeException;
 
 final class ValidationException extends RuntimeException
 {
-    public function __construct(private array $errors)
+    private array $errors;
+
+    public function __construct(array $errors)
     {
+        $this->errors = $errors;
         parent::__construct('Periksa kembali isian formulir.');
     }
 

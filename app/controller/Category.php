@@ -38,9 +38,11 @@ final class Category extends BaseController
         try {
             (new CategoryService())->save($name, $id);
         } catch (ValidationException $exception) {
+
             return $this->page($exception->errors(), $id === null ? $name : '', 422);
         }
         $this->flash($id === null ? 'Kategori berhasil dibuat.' : 'Nama kategori diperbarui.');
+
         return redirect('/categories');
     }
 
@@ -53,6 +55,7 @@ final class Category extends BaseController
             return redirect('/categories');
         }
         $this->flash('Kategori berhasil dihapus.');
+        
         return redirect('/categories');
     }
 }

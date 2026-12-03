@@ -35,8 +35,8 @@ final class CategoryService
             }
             $now = date('Y-m-d H:i:s');
             if ($id !== null) {
-                // Renaming keeps the category slug stable.
                 Db::name('categories')->where('id', $id)->update(['name' => $name, 'updated_at' => $now]);
+                
                 return;
             }
             $base = Slug::make($name);

@@ -65,11 +65,12 @@ final class ArticleInput
                 $errors['published_at'] = 'Gunakan tanggal dan waktu terbit yang valid.';
             }
         }
-        $data['published_at'] = match ($data['status']) {
-            'published' => ($date ?? $now)->format('Y-m-d H:i:s'),
-            'archived' => $date?->format('Y-m-d H:i:s'),
-            default => null,
-        };
+        if ($data['status'] === 'published') {
+            $date = $date ?? $now;
+        } elseif ($data['status'] !== 'archived') {
+            $date = null;
+        }
+        $data['published_at'] = $date ? $date->format('Y-m-d H:i:s') : null;
         if ($errors) {
             throw new ValidationException($errors);
         }

@@ -29,6 +29,7 @@ class ExceptionHandle extends Handle
             . '<main class="container error-page"><p class="eyebrow">THINKPRESS</p><h1>' . $status . '</h1><p>'
             . htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '</p><a class="button" href="/">Kembali ke beranda</a></main></html>';
+            
         return response($html, $status)->header(['Cache-Control' => 'no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

@@ -14,6 +14,7 @@ final class Index extends BaseController
     public function index(): Response
     {
         $service = new ArticleService();
+        
         return $this->render('index/index', [
             'stats' => $service->statistics(),
             'recent' => $service->listing(ArticleFilters::fromArray([]))['rows'],

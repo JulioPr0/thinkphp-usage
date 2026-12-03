@@ -19,6 +19,7 @@ final class ArticleService
         $pages = max(1, (int) ceil($total / $filters['per_page']));
         $page = min($filters['page'], $pages);
         $rows = $query->field('a.*, c.name AS category_name')->page($page, $filters['per_page'])->select()->toArray();
+
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages];
     }
 
@@ -44,13 +45,13 @@ final class ArticleService
                 'search_title' => $needle, 'search_summary' => $needle, 'search_content' => $needle,
             ]);
         }
-        // Sorting starts here, with no preceding default order that could override it.
         switch ($filters['sort']) {
             case 'title': $query->order('a.title', 'asc'); break;
             case 'oldest': $query->order('a.created_at', 'asc'); break;
             case 'published': $query->order('a.published_at', 'desc'); break;
             default: $query->order('a.created_at', 'desc');
         }
+
         return $query->order('a.id', 'desc');
     }
 
@@ -62,6 +63,7 @@ final class ArticleService
         if (!$article) {
             abort(404, 'Artikel tidak ditemukan.');
         }
+
         return $article;
     }
 
@@ -89,6 +91,7 @@ final class ArticleService
             if ($id === null) {
                 $payload['created_at'] = $payload['updated_at'];
                 $payload['version'] = 1;
+
                 return (int) Db::name('articles')->insertGetId($payload);
             }
             $version = filter_var($input['version'] ?? null, FILTER_VALIDATE_INT);
@@ -112,6 +115,7 @@ final class ArticleService
         while (Db::name('articles')->where('slug', $slug)->count() > 0) {
             $slug = $base . '-' . $number++;
         }
+
         return $slug;
     }
 
@@ -122,6 +126,7 @@ final class ArticleService
         $original['slug'] = '';
         $original['status'] = 'draft';
         $original['published_at'] = '';
+
         return $this->save($original);
     }
 
@@ -152,7 +157,6 @@ final class ArticleService
                 case 'draft': $data += ['status' => 'draft', 'published_at' => null]; break;
                 case 'archive': $data += ['status' => 'archived']; break;
                 case 'trash': $data += ['deleted_at' => $now]; break;
-                // Restoring always produces a draft so it never republishes unexpectedly.
                 case 'restore': $data += ['deleted_at' => null, 'status' => 'draft', 'published_at' => null]; break;
             }
             $affected = $query->update($data);

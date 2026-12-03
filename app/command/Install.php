@@ -49,6 +49,7 @@ final class Install extends Command
             $output->writeln('<info>Contoh kategori dan artikel berhasil ditambahkan.</info>');
         }
         $output->writeln('Buat admin: php think admin:create admin@example.com "Administrator"');
+        
         return 0;
     }
 }

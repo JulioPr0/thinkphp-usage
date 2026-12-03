@@ -12,7 +12,8 @@ return [
     'datetime_format' => 'Y-m-d H:i:s',
     'connections' => [
         'sqlite' => [
-            'type' => 'sqlite', 'database' => $database, 'prefix' => '',
+            'type' => \app\database\Sqlite::class, 'builder' => \think\db\builder\Sqlite::class,
+            'database' => $database, 'prefix' => '',
             'fields_strict' => true, 'fields_cache' => false,
             'trigger_sql' => (bool) env('APP_DEBUG', false),
             'params' => [PDO::ATTR_TIMEOUT => 10],

@@ -31,6 +31,7 @@ final class Blog extends BaseController
             abort(404, 'Artikel tidak ditemukan.');
         }
         $words = preg_split('/\s+/u', trim($article['content']), -1, PREG_SPLIT_NO_EMPTY);
+        
         return $this->render('blog/show', ['article' => $article, 'readingMinutes' => max(1, (int) ceil(count($words) / 200))]);
     }
 }

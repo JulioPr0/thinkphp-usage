@@ -56,6 +56,7 @@ final class CreateAdmin extends Command
             Db::name('users')->insert($data);
         }
         $output->writeln('<info>Akun admin siap digunakan. Password tidak ditampilkan atau disimpan sebagai teks biasa.</info>');
+        
         return 0;
     }
 }

@@ -11,8 +11,6 @@ use app\support\Slug;
 use app\validate\ArticleInput;
 use think\facade\Db;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
-
 if (!extension_loaded('pdo_sqlite') || !function_exists('proc_open')) {
     fwrite(STDERR, "Tests require pdo_sqlite and proc_open.\n");
     exit(1);
@@ -25,7 +23,7 @@ putenv('PHP_DB_DRIVER=sqlite');
 putenv('PHP_DB_DATABASE=' . $temporary . '/test.sqlite');
 putenv('PHP_APP_DEBUG=false');
 putenv('PHP_COOKIE_SECURE=false');
-$app = new think\App($root . DIRECTORY_SEPARATOR);
+$app = require $root . '/bootstrap.php';
 $app->initialize();
 set_exception_handler(static function (Throwable $exception): void {
     fwrite(STDERR, get_class($exception) . ': ' . $exception->getMessage() . "\n");
@@ -38,6 +36,11 @@ $migrator->run($pdo, $migrationDirectory);
 $service = new ArticleService();
 $passed = 0;
 $failed = 0;
+
+function containsText(string $text, string $fragment): bool
+{
+    return strpos($text, $fragment) !== false;
+}
 
 function check(bool $condition, string $message = 'Assertion failed'): void
 {
@@ -111,9 +114,14 @@ test('Slug normalization handles punctuation and non-Latin fallback', function (
 });
 test('CSV neutralizes formulas and leading whitespace', function () {
     foreach (['=SUM(1,1)', '+cmd', '-cmd', '@cmd', "\t=cmd", '  =cmd'] as $cell) {
-        check(str_starts_with(Csv::cell($cell), "'"));
+        check(strpos(Csv::cell($cell), "'") === 0);
     }
     check(Csv::cell('Ordinary text') === 'Ordinary text');
+});
+test('New SQLite connections enforce foreign keys and retain the busy timeout', function () {
+    $connection = Db::connect('sqlite', true)->connect();
+    check((int) $connection->query('PRAGMA foreign_keys')->fetchColumn() === 1);
+    check((int) $connection->query('PRAGMA busy_timeout')->fetchColumn() === 10000);
 });
 test('Migrations are idempotent', function () use ($migrator, $pdo, $migrationDirectory) {
     check($migrator->run($pdo, $migrationDirectory) === []);
@@ -240,12 +248,20 @@ try {
     test('Public blog renders and hides unpublished content', function () {
         $page = http('GET', '/blog');
         check($page['status'] === 200, 'HTTP ' . $page['status']);
-        check(str_contains($page['body'], 'Zebra') && !str_contains($page['body'], 'Future article'));
+        check(containsText($page['body'], 'Zebra') && !containsText($page['body'], 'Future article'));
+    });
+    test('The blog serves its local stylesheet and browser script', function () {
+        $blog = http('GET', '/blog');
+        foreach (['/static/css/app.css' => 'text/css', '/static/js/app.js' => 'javascript'] as $asset => $type) {
+            check(containsText($blog['body'], $asset));
+            $response = http('GET', $asset);
+            check($response['status'] === 200 && stripos($response['headers'], $type) !== false, $asset);
+        }
     });
     test('All management routes require authentication', function () {
         foreach (['/dashboard', '/articles', '/articles/create', '/articles/export', '/categories', '/account'] as $path) {
             $page = http('GET', $path);
-            check($page['status'] === 302 && str_contains($page['headers'], 'Location: /login'), $path . ' is not protected: HTTP ' . $page['status'] . ' ' . $page['headers']);
+            check($page['status'] === 302 && containsText($page['headers'], 'Location: /login'), $path . ' is not protected: HTTP ' . $page['status'] . ' ' . $page['headers']);
         }
     });
     test('Controller auto-routing cannot bypass middleware', function () {
@@ -262,25 +278,25 @@ try {
     });
     test('Incorrect login returns a generic validation error', function () use ($csrf) {
         $page = http('POST', '/login', ['_token' => $csrf, 'email' => 'admin@example.test', 'password' => 'incorrect']);
-        check($page['status'] === 422 && str_contains($page['body'], 'Email atau password tidak sesuai.'));
+        check($page['status'] === 422 && containsText($page['body'], 'Email atau password tidak sesuai.'));
     });
     $oldCookie = $cookies['thinkpress_session'] ?? '';
     $loggedIn = http('POST', '/login', ['_token' => $csrf, 'email' => 'admin@example.test', 'password' => $password]);
     test('Successful login rotates the session ID', function () use ($loggedIn, $oldCookie, &$cookies) {
-        check($loggedIn['status'] === 302 && str_contains($loggedIn['headers'], '/dashboard'));
+        check($loggedIn['status'] === 302 && containsText($loggedIn['headers'], '/dashboard'));
         check(($cookies['thinkpress_session'] ?? '') !== $oldCookie);
     });
     test('Every management template renders', function () {
         foreach (['/dashboard', '/articles', '/articles?view=trash', '/articles/create', '/articles/1', '/articles/1/edit', '/categories', '/account'] as $path) {
             $page = http('GET', $path);
             check($page['status'] === 200, $path . ': HTTP ' . $page['status']);
-            check(!str_contains($page['body'], 'Warning:'), $path . ': PHP warning');
+            check(!containsText($page['body'], 'Warning:'), $path . ': PHP warning');
         }
     });
     $csrf = token(http('GET', '/articles/create'));
     test('Form validation preserves submitted values', function () use ($csrf) {
         $page = http('POST', '/articles', payload(['_token' => $csrf, 'title' => 'Preserved title', 'content' => 'short']));
-        check($page['status'] === 422 && str_contains($page['body'], 'Preserved title'));
+        check($page['status'] === 422 && containsText($page['body'], 'Preserved title'));
     });
     test('HTML from article content is escaped in every view', function () use ($csrf, $service) {
         $page = http('POST', '/articles', payload(['_token' => $csrf, 'title' => '<script>alert(1)</script>', 'summary' => '<img src=x onerror=alert(1)>', 'content' => '<script>alert(2)</script> sufficient content', 'status' => 'published']));
@@ -288,14 +304,14 @@ try {
         $row = Db::name('articles')->where('title', '<script>alert(1)</script>')->find();
         foreach (['/articles', '/articles/' . $row['id'], '/articles/' . $row['id'] . '/edit', '/read/' . $row['slug'], '/blog'] as $path) {
             $response = http('GET', $path);
-            check($response['status'] === 200 && !str_contains($response['body'], '<script>alert(1)</script>') && str_contains($response['body'], '&lt;script&gt;'), $path . ': unsafe or missing escaped value');
+            check($response['status'] === 200 && !containsText($response['body'], '<script>alert(1)</script>') && containsText($response['body'], '&lt;script&gt;'), $path . ': unsafe or missing escaped value');
         }
     });
     test('Stale edits return HTTP 409 and preserve the user input', function () use ($csrf, $service, $secondId) {
         $version = (int) $service->find($secondId)['version'];
         $service->save(payload(['title' => 'Latest version', 'version' => $version]), $secondId);
         $page = http('POST', '/articles/' . $secondId . '/update', payload(['_token' => $csrf, 'title' => 'Keep this unsaved text', 'version' => $version]));
-        check($page['status'] === 409 && str_contains($page['body'], 'Keep this unsaved text'));
+        check($page['status'] === 409 && containsText($page['body'], 'Keep this unsaved text'));
         check($service->find($secondId)['title'] === 'Latest version');
     });
     test('Category HTTP creation, renaming and deletion work', function () use ($csrf) {
@@ -314,8 +330,8 @@ try {
     test('CSV export carries download headers and neutralizes formulas', function () use ($service) {
         $service->save(payload(['title' => '=SUM(1,1)']));
         $page = http('GET', '/articles/export');
-        check($page['status'] === 200 && str_contains($page['headers'], 'text/csv') && str_contains($page['headers'], 'attachment;'));
-        check(str_contains($page['body'], "'=SUM(1,1)"));
+        check($page['status'] === 200 && containsText($page['headers'], 'text/csv') && containsText($page['headers'], 'attachment;'));
+        check(containsText($page['body'], "'=SUM(1,1)"));
     });
     test('Security headers are present on management responses', function () {
         $headers = http('GET', '/dashboard')['headers'];
@@ -327,11 +343,11 @@ try {
         for ($i = 0; $i < 6; $i++) {
             $page = http('POST', '/login', ['_token' => $csrf, 'email' => 'missing@example.test', 'password' => 'incorrect'], $jar);
         }
-        check(str_contains($page['body'], 'Terlalu banyak percobaan.'));
+        check(containsText($page['body'], 'Terlalu banyak percobaan.'));
         $secondJar = [];
         $secondToken = token(http('GET', '/login', [], $secondJar));
         $page = http('POST', '/login', ['_token' => $secondToken, 'email' => 'missing@example.test', 'password' => 'incorrect'], $secondJar);
-        check(str_contains($page['body'], 'Terlalu banyak percobaan.'));
+        check(containsText($page['body'], 'Terlalu banyak percobaan.'));
     });
     test('Changing password invalidates the current session', function () use ($csrf) {
         $page = http('POST', '/account/password', ['_token' => $csrf, 'current_password' => 'test-password-12345', 'password' => 'updated-password-12345', 'password_confirmation' => 'updated-password-12345']);

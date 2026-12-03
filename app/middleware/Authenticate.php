@@ -14,9 +14,11 @@ final class Authenticate
     {
         $user = (new AuthService())->current();
         if (!$user) {
+
             return redirect('/login');
         }
         $request->user = $user;
+        
         return $next($request);
     }
 }

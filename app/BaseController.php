@@ -26,9 +26,10 @@ abstract class BaseController
             'appName' => (string) env('APP_NAME', 'ThinkPress'),
             'csrf' => (string) Session::get('csrf_token', ''),
             'user' => $this->request->user ?? null,
-            'flash' => Session::pull('flash', []),
+            'flash' => Session::pull('flash') ?? [],
             'errors' => [], 'old' => [], 'pagePath' => '/articles',
         ];
+
         return response(View::fetch($template, array_merge($shared, $data)), $status);
     }
 
@@ -40,6 +41,7 @@ abstract class BaseController
     protected function scalarPost(string $key, string $default = ''): string
     {
         $value = $this->request->post($key, $default);
+        
         return is_string($value) ? $value : $default;
     }
 }

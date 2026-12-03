@@ -17,6 +17,7 @@ final class Article extends BaseController
     public function index(): Response
     {
         $filters = ArticleFilters::fromArray($this->request->get());
+        
         return $this->render('articles/index', [
             'filters' => $filters, 'listing' => (new ArticleService())->listing($filters),
             'categories' => Db::name('categories')->order('name')->select()->toArray(),
@@ -44,6 +45,7 @@ final class Article extends BaseController
     public function update(int $id): Response
     {
         (new ArticleService())->find($id);
+
         return $this->persist($id);
     }
 
@@ -58,6 +60,7 @@ final class Article extends BaseController
             return $this->form($input, $id, ['version' => $exception->getMessage()], 409);
         }
         $this->flash($id ? 'Perubahan artikel berhasil disimpan.' : 'Artikel baru berhasil dibuat.');
+
         return redirect('/articles/' . $savedId);
     }
 
@@ -96,6 +99,7 @@ final class Article extends BaseController
     {
         (new ArticleService())->bulk([$id], 'trash');
         $this->flash('Artikel dipindahkan ke sampah dan dapat dipulihkan.');
+
         return redirect('/articles');
     }
 
@@ -103,6 +107,7 @@ final class Article extends BaseController
     {
         (new ArticleService())->bulk([$id], 'restore');
         $this->flash('Artikel dipulihkan sebagai draft.');
+
         return redirect('/articles?view=trash');
     }
 
@@ -110,6 +115,7 @@ final class Article extends BaseController
     {
         $newId = (new ArticleService())->duplicate($id);
         $this->flash('Salinan draft berhasil dibuat.');
+
         return redirect('/articles/' . $newId . '/edit');
     }
 
