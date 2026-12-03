@@ -18,14 +18,17 @@ final class AuthService
         if (time() - (int) Session::get('auth.last_activity', 0) > 7200
             || time() - (int) Session::get('auth.started_at', 0) > 28800) {
             Session::destroy();
+
             return null;
         }
-        $user = Db::name('users')->field('id,name,email,session_version')->where('id', $id)->find();
-        if (!$user || (int) $user['session_version'] !== (int) Session::get('auth.version')) {
+        $user = Db::name('users')->field('id,name,email,role,active,session_version')->where('id', $id)->find();
+        if (!$user || !(int) $user['active'] || (int) $user['session_version'] !== (int) Session::get('auth.version')) {
             Session::destroy();
+
             return null;
         }
         Session::set('auth.last_activity', time());
+
         return $user;
     }
 
@@ -36,7 +39,6 @@ final class AuthService
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || strlen($password) > 72) {
             return false;
         }
-        // Both counters are shared across sessions; changing email cannot bypass the IP limit.
         $identityKey = hash('sha256', 'identity:' . $ip . ':' . $email);
         $ipKey = hash('sha256', 'ip:' . $ip);
         $ipCount = $this->consumeAttempt($ipKey);
@@ -47,7 +49,7 @@ final class AuthService
         $user = Db::name('users')->where('email', $email)->find();
         $dummyHash = '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi';
         $valid = password_verify($password, $user['password'] ?? $dummyHash);
-        if (!$user || !$valid) {
+        if (!$user || !$valid || !(int) $user['active']) {
             return false;
         }
         $updates = ['last_login_at' => date('Y-m-d H:i:s')];
@@ -63,6 +65,7 @@ final class AuthService
             'started_at' => time(), 'last_activity' => time(),
         ]);
         Session::set('csrf_token', bin2hex(random_bytes(32)));
+
         return true;
     }
 
@@ -75,6 +78,7 @@ final class AuthService
             : 'ON DUPLICATE KEY UPDATE attempts = CASE WHEN window_started <= ? THEN 1 ELSE attempts + 1 END, window_started = CASE WHEN window_started <= ? THEN ? ELSE window_started END';
         $statement = $pdo->prepare('INSERT INTO login_attempts (throttle_key, attempts, window_started) VALUES (?, 1, ?) ' . $upsert);
         $statement->execute([$key, time(), $cutoff, $cutoff, time()]);
+        
         return (int) Db::name('login_attempts')->where('throttle_key', $key)->value('attempts');
     }
 

@@ -1,28 +1,76 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <title>{block name="title"}ThinkPress{/block}</title>
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#050810">
+    <title>{block name="title"}Like a Cashier{/block}</title>
     <link rel="stylesheet" href="/static/css/app.css">
     <script defer src="/static/js/app.js"></script>
+    {block name="head"}{/block}
 </head>
-<body>
+<body class="{if !$user}guest-body{/if}">
 <a class="skip-link" href="#content">Langsung ke konten</a>
-<header class="topbar"><div class="container nav-inner">
-    <a class="brand" href="/blog"><span class="brand-mark" aria-hidden="true">t.</span>{$appName}</a>
-    <nav aria-label="Navigasi utama">
-        {if $user}
-        <a href="/dashboard">Dashboard</a><a href="/articles">Artikel</a><a href="/categories">Kategori</a><a href="/blog">Blog publik</a><a href="/account">Akun</a>
-        <form method="post" action="/logout"><input type="hidden" name="_token" value="{$csrf}"><button class="nav-button" type="submit">Keluar</button></form>
-        {else/}<a href="/blog">Jurnal</a><a href="/login">Masuk admin</a>{/if}
-        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Ganti tema tampilan">◐</button>
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></symbol>
+<symbol id="i-pos" viewBox="0 0 24 24"><path d="M6 2h12v4H6V2Zm-2 6h16a2 2 0 0 1 2 2v7h-4v5H6v-5H2v-7a2 2 0 0 1 2-2Zm4 8v2h8v-2H8Zm8-5h2v2h-2v-2Z"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Zm-9 7 8 4.4V22l-8-4.4V9Zm10 4.4L21 9v8.6L13 22v-8.6Z"/></symbol>
+<symbol id="i-stock" viewBox="0 0 24 24"><path d="M4 4h16v4H4V4Zm1 6h14v10H5V10Zm4 3v3h6v-3H9Z"/></symbol>
+<symbol id="i-sales" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Zm3 5v2h8V8H8Zm0 4v2h6v-2H8Z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20v-2c0-3 3-5 7-5s7 2 7 5v2H2Zm14-7c3 0 6 2 6 5v2h-4v-2c0-2-1-3-2-4v-1Z"/></symbol>
+<symbol id="i-report" viewBox="0 0 24 24"><path d="M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3h-4Zm2 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 3H4v18h6v-2H6V5h4V3Zm4 4 5 5-5 5v-3H8v-4h6V7Z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18v2H3V5Zm0 6h18v2H3v-2Zm0 6h18v2H3v-2Z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 4.5 12.4L20 21l1.5-1.5-5.5-5.5A7 7 0 0 0 10 3Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4Z"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M11 3h2v10l3-3 1.5 1.5L12 17l-5.5-5.5L8 10l3 3V3ZM4 19h16v2H4v-2Z"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 3h10v4H7V3Zm-3 5h16v9h-4v4H8v-4H4V8Zm6 7v4h4v-4h-4Z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="m13 5 7 7-7 7v-5H3v-4h10V5Z"/></symbol>
+<symbol id="i-customer" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm-9 9c0-5 4-7 9-7s9 2 9 7H3Z"/></symbol>
+<symbol id="i-supplier" viewBox="0 0 24 24"><path d="M3 3h12v12H3V3Zm12 5h3l3 3v4h-6V8ZM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></symbol>
+<symbol id="i-category" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm10 0h8v8h-8V3ZM3 13h8v8H3v-8Zm10 0h8v8h-8v-8Z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 4.5 6 6 6-6L19.5 6l-6 6 6 6-1.5 1.5-6-6-6 6L4.5 18l6-6-6-6L6 4.5Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m9 17-5-5 1.5-1.5L9 14 18.5 4 20 5.5 9 17Z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2Zm-1 6h2v6h-2V8Zm0 8h2v2h-2v-2Z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/></symbol>
+</svg>
+{if $user}
+<div class="app-shell">
+<aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <a class="brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">LAC</span><span>Like a Cashier<small>RETAIL OPERATIONS</small></span></a>
+    <div class="store-status"><span class="live-dot"></span><span>Toko operasional</span><span class="status-code">ONLINE</span></div>
+    <nav class="side-nav">
+        <p class="nav-label">OPERASIONAL</p>
+        <a class="{if $pagePath === '/dashboard'}active{/if}" href="/dashboard">{:icon('dashboard')}<span>Dashboard</span></a>
+        <a class="{if str_starts_with($pagePath, '/pos')}active{/if}" href="/pos">{:icon('pos')}<span>Kasir / POS</span><kbd>F2</kbd></a>
+        <a class="{if str_starts_with($pagePath, '/sales')}active{/if}" href="/sales">{:icon('sales')}<span>Penjualan</span></a>
+        <a class="{if $pagePath === '/catalog/customers'}active{/if}" href="/catalog/customers">{:icon('customer')}<span>Pelanggan</span></a>
+        {if $user['role'] === 'admin'}
+        <p class="nav-label">INVENTORY</p>
+        <a class="{if str_starts_with($pagePath, '/products')}active{/if}" href="/products">{:icon('box')}<span>Produk</span></a>
+        <a class="{if $pagePath === '/stock'}active{/if}" href="/stock">{:icon('stock')}<span>Mutasi stok</span></a>
+        <a class="{if $pagePath === '/catalog/categories'}active{/if}" href="/catalog/categories">{:icon('category')}<span>Kategori</span></a>
+        <a class="{if $pagePath === '/catalog/suppliers'}active{/if}" href="/catalog/suppliers">{:icon('supplier')}<span>Supplier</span></a>
+        <p class="nav-label">MANAJEMEN</p>
+        <a class="{if str_starts_with($pagePath, '/reports')}active{/if}" href="/reports">{:icon('report')}<span>Laporan</span></a>
+        <a class="{if str_starts_with($pagePath, '/users')}active{/if}" href="/users">{:icon('users')}<span>Pengguna</span></a>
+        <a class="{if $pagePath === '/settings'}active{/if}" href="/settings">{:icon('settings')}<span>Pengaturan</span></a>
+        {/if}
     </nav>
-</div></header>
-<main class="container main-content" id="content">
-    {if !empty($flash['message'])}<div class="alert {$flash.type|default='success'}" role="status">{$flash.message}</div>{/if}
+    <div class="sidebar-foot"><a href="/account"><span class="avatar">{:strtoupper(substr($user['name'],0,1))}</span><span>{$user.name}<small>{if $user['role'] === 'admin'}Administrator{else/}Kasir{/if}</small></span></a><form method="post" action="/logout"><input type="hidden" name="_token" value="{$csrf}"><button type="submit" class="icon-button" aria-label="Keluar" title="Keluar">{:icon('logout')}</button></form></div>
+</aside>
+<button class="sidebar-backdrop" type="button" data-sidebar-close aria-label="Tutup navigasi"></button>
+<div class="workspace">
+<header class="topbar"><button class="icon-button mobile-menu" type="button" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Buka navigasi">{:icon('menu')}</button><div><p class="topbar-kicker">{$storeName}</p><strong>{block name="page-title"}Dashboard{/block}</strong></div><div class="topbar-actions"><span class="system-time">{:date('d M Y')}<small>Asia/Jakarta</small></span><button class="icon-button" type="button" data-theme-toggle aria-label="Ganti tema" title="Ganti tema">{:icon('moon')}</button><a class="button primary top-pos" href="/pos">{:icon('pos')} Transaksi baru</a></div></header>
+<main class="main-content" id="content">
+    {if !empty($flash['message'])}<div class="alert {$flash.type|default='success'}" role="status">{:icon($flash['type'] === 'error' ? 'alert' : 'check')}<span>{$flash.message}</span><button type="button" data-dismiss-alert aria-label="Tutup pesan">{:icon('close')}</button>{/if}
     {block name="content"}{/block}
 </main>
-<footer class="container footer"><span>{$appName} <span class="muted">/ ruang untuk ide yang berarti.</span></span><span>Powered by ThinkPHP</span></footer>
+<footer class="footer"><span>Like a Cashier / ThinkPHP 8</span><span>Harga dalam Rupiah · Stok tercatat berjurnal</span></footer>
+</div></div>
+{else/}
+<main class="guest-main" id="content">{block name="guest-content"}{/block}</main>
+{/if}
 </body></html>

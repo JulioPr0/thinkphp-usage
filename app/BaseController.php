@@ -23,12 +23,15 @@ abstract class BaseController
     protected function render(string $template, array $data = [], int $status = 200): Response
     {
         $shared = [
-            'appName' => (string) env('APP_NAME', 'ThinkPress'),
+            'appName' => 'Like a Cashier',
+            'storeName' => (string) env('STORE_NAME', 'Nusantara Mart'),
             'csrf' => (string) Session::get('csrf_token', ''),
             'user' => $this->request->user ?? null,
             'flash' => Session::pull('flash', []),
-            'errors' => [], 'old' => [], 'pagePath' => '/articles',
+            'errors' => [], 'old' => [],
+            'pagePath' => '/' . trim($this->request->pathinfo(), '/'),
         ];
+        
         return response(View::fetch($template, array_merge($shared, $data)), $status);
     }
 
@@ -40,6 +43,14 @@ abstract class BaseController
     protected function scalarPost(string $key, string $default = ''): string
     {
         $value = $this->request->post($key, $default);
+
+        return is_string($value) ? $value : $default;
+    }
+
+    protected function scalarQuery(string $key, string $default = ''): string
+    {
+        $value = $this->request->get($key, $default);
+
         return is_string($value) ? $value : $default;
     }
 }

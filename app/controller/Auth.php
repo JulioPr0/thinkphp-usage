@@ -52,6 +52,7 @@ final class Auth extends BaseController
             return $this->render('auth/account', ['errors' => $exception->errors()], 422);
         }
         $this->flash('Password diperbarui. Silakan masuk kembali.');
+        
         return redirect('/login');
     }
 }

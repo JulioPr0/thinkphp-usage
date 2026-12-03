@@ -1,6 +1,0 @@
-{extend name="layout" /}
-{block name="title"}{$article.title} | ThinkPress{/block}
-{block name="content"}
-<div class="page-head"><a class="back-link" href="/articles">← Daftar artikel</a><div class="actions"><a class="button secondary" href="/articles/{$article.id}/edit">Edit artikel</a><form method="post" action="/articles/{$article.id}/duplicate"><input type="hidden" name="_token" value="{$csrf}"><button type="submit" class="secondary">Buat salinan</button></form></div></div>
-<article class="panel article-detail"><div class="article-kicker"><span class="badge {$article.status}">{:article_label($article)}</span><span>{$article.category_name|default='Tanpa kategori'}</span></div><h1>{$article.title}</h1><p class="lead">{$article.summary}</p><div class="article-meta"><span>Terbit: {:display_date($article['published_at'])}</span><span>Diperbarui: {:display_date($article['updated_at'])}</span><span>Versi {$article.version}</span></div><hr><div class="prose">{$article.content}</div><hr><p class="muted">URL publik: /read/{$article.slug}</p>{if $isPublic}<a class="button secondary" href="/read/{$article.slug}">Buka artikel publik →</a>{else/}<p class="muted">Artikel ini belum tersedia di blog publik.</p>{/if}</article>
-{/block}

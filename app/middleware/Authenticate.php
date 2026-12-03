@@ -17,6 +17,7 @@ final class Authenticate
             return redirect('/login');
         }
         $request->user = $user;
+        
         return $next($request);
     }
 }

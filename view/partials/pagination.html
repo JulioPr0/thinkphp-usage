@@ -1,4 +1,1 @@
-<div class="pagination" aria-label="Navigasi halaman"><p class="muted">{$listing.total} artikel · Halaman {$listing.page} dari {$listing.pages}</p><div class="actions">
-    {if $listing['page'] > 1}<a class="button secondary small" rel="prev" href="{:app_escape(\app\support\ArticleFilters::url($filters, ['page' => $listing['page'] - 1], $pagePath))}">← Sebelumnya</a>{/if}
-    {if $listing['page'] < $listing['pages']}<a class="button secondary small" rel="next" href="{:app_escape(\app\support\ArticleFilters::url($filters, ['page' => $listing['page'] + 1], $pagePath))}">Berikutnya →</a>{/if}
-</div></div>
+{if $pages > 1}<nav class="pagination" aria-label="Navigasi halaman"><span>{$total} produk · Halaman {$page} dari {$pages}</span><div class="actions">{if $page > 1}<a class="button secondary small" rel="prev" href="?q={:rawurlencode($q)}&category={$category}&status={$status}&page={$page-1}">Sebelumnya</a>{/if}{if $page < $pages}<a class="button secondary small" rel="next" href="?q={:rawurlencode($q)}&category={$category}&status={$status}&page={$page+1}">Berikutnya</a>{/if}</div></nav>{/if}

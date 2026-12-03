@@ -28,11 +28,13 @@ final class CreateAdmin extends Command
         $name = trim((string) $input->getArgument('name'));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190 || $name === '' || mb_strlen($name) > 100) {
             $output->writeln('<error>Email atau nama tidak valid.</error>');
+
             return 1;
         }
         $existing = Db::name('users')->where('email', $email)->find();
         if (($existing && !$input->getOption('reset')) || (!$existing && $input->getOption('reset'))) {
             $output->writeln('<error>Akun sudah ada atau target reset tidak ditemukan. Periksa email dan opsi --reset.</error>');
+
             return 1;
         }
         $password = getenv('ADMIN_PASSWORD');
@@ -45,17 +47,19 @@ final class CreateAdmin extends Command
             AuthService::validatePassword($password, $confirmation);
         } catch (ValidationException $exception) {
             $output->writeln('<error>' . implode(' ', $exception->errors()) . '</error>');
+
             return 1;
         }
         $data = ['password' => password_hash($password, PASSWORD_DEFAULT), 'updated_at' => date('Y-m-d H:i:s')];
         if ($existing) {
-            $data['session_version'] = Db::raw('session_version + 1');
+            $data += ['role' => 'admin', 'active' => 1, 'session_version' => Db::raw('session_version + 1')];
             Db::name('users')->where('id', $existing['id'])->update($data);
         } else {
-            $data += ['name' => $name, 'email' => $email, 'created_at' => $data['updated_at']];
+            $data += ['name' => $name, 'email' => $email, 'role' => 'admin', 'active' => 1, 'created_at' => $data['updated_at']];
             Db::name('users')->insert($data);
         }
         $output->writeln('<info>Akun admin siap digunakan. Password tidak ditampilkan atau disimpan sebagai teks biasa.</info>');
+        
         return 0;
     }
 }

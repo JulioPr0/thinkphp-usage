@@ -5,14 +5,16 @@ $root = dirname(__DIR__);
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 $count = 0;
 foreach ($iterator as $file) {
-    $relative = substr($file->getPathname(), strlen($root) + 1);
-    if ($file->getExtension() !== 'php' || preg_match('~^(vendor|runtime)[/\\\\]~', $relative)) {
+    $path = $file->getPathname();
+    if ($file->getExtension() !== 'php' || str_contains($path, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR)) {
         continue;
     }
-    passthru(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($file->getPathname()), $status);
+    $command = escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($path) . ' 2>&1';
+    exec($command, $output, $status);
     if ($status !== 0) {
-        exit($status);
+        fwrite(STDERR, implode("\n", $output) . "\n");
+        exit(1);
     }
     $count++;
 }
-echo "PHP syntax check passed: $count files.\n";
+echo "Lint berhasil: $count file PHP.\n";
